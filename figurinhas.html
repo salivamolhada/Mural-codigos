@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Troca De Figurinhas</title>
+<style>
+  :root{
+    --bg:#030305;
+    --card-bg: rgba(255,255,255,0.015);
+    --accent-dark-blue:#002b5c;
+    --accent-blue:#0077c8;
+    --accent-green:#00b050;
+    --accent-yellow:#ffd400;
+    --accent-white:#ffffff;
+    --muted:#9aa7b8;
+    --subtle:#2b2f33;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:
+      radial-gradient(800px 400px at 10% 10%, rgba(0,119,200,0.02), transparent),
+      radial-gradient(700px 300px at 90% 90%, rgba(0,176,80,0.01), transparent),
+      var(--bg);
+    color:var(--accent-white);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding-bottom:40px;
+  }
+
+  /* Topbar (sem botão Entrar) */
+  header{
+    display:flex;align-items:center;justify-content:space-between;padding:14px 22px;gap:12px;
+    position:sticky;top:0;backdrop-filter: blur(4px);
+    background: linear-gradient(180deg, rgba(255,255,255,0.008), transparent);
+    border-bottom: 1px solid rgba(255,255,255,0.02); z-index:40;
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:44px;height:44px;border-radius:10px;background: linear-gradient(135deg,var(--accent-dark-blue),var(--accent-blue));display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--accent-white);box-shadow: 0 8px 20px rgba(0,0,0,0.6), inset 0 -6px 12px rgba(0,0,0,0.35);}
+  h1{font-size:18px;margin:0}
+  nav{display:flex;gap:14px;align-items:center}
+  nav a{color:var(--accent-white); text-decoration:none; font-weight:600; font-size:14px; padding:8px 12px; border-radius:10px}
+  nav a:hover{background:rgba(255,255,255,0.01)}
+
+  /* Layout */
+  .container{max-width:1200px;margin:24px auto;padding:0 20px; display:grid;grid-template-columns:1fr; gap:18px}
+
+  /* Exchange area */
+  .exchange{display:flex;gap:16px;align-items:center;justify-content:center;background: linear-gradient(180deg, rgba(255,255,255,0.008), transparent);padding:18px;border-radius:14px;border:1px solid rgba(255,255,255,0.02);}
+
+  /* Sticker wrapper with softer ARGB border (less blur/opacity) */
+  .sticker-wrap{
+    width:320px; max-width:42vw; min-width:220px;
+    background:var(--card-bg); padding:16px; border-radius:12px; position:relative; overflow:visible;
+    transition:transform .32s cubic-bezier(.2,.9,.2,1), box-shadow .32s;
+    transform-origin:center;
+  }
+  .sticker-wrap::before{
+    content:""; position:absolute; inset:-3px; border-radius:16px;
+    background: conic-gradient(from 0deg, var(--accent-dark-blue), var(--accent-blue), var(--accent-white), var(--accent-yellow), var(--accent-green), var(--accent-dark-blue));
+    z-index:-1; filter: blur(8px) saturate(1.02); opacity:0.6; animation: rotateARGB 10s linear infinite; padding:3px;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  @keyframes rotateARGB{ to{transform: rotate(360deg)} }
+
+  .sticker{ background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); border-radius:10px; padding:12px; display:flex; gap:12px; align-items:center; border: 1px solid rgba(255,255,255,0.02); }
+  .sticker img{ width:88px;height:88px;border-radius:8px; object-fit:cover; background:#07070a; display:block }
+  .sticker .meta{flex:1}
+  .sticker .meta h3{margin:0 0 6px 0;font-size:15px}
+  .sticker .meta p{margin:0;color:var(--muted);font-size:13px}
+
+  /* Rarity outlines */
+  .rarity-normal .sticker{ box-shadow: 0 6px 14px rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.03) }
+  .rarity-rara .sticker{ box-shadow: 0 8px 26px rgba(0,119,200,0.05); border: 1px solid rgba(0,119,200,0.28) }
+  .rarity-lendaria .sticker{ box-shadow: 0 10px 30px rgba(255,212,0,0.05); border: 1px solid rgba(255,212,0,0.28) }
+  .rarity-mitica .sticker{ box-shadow: 0 12px 36px rgba(0,176,80,0.05); border: 1px solid rgba(0,176,80,0.28) }
+
+  .badge{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:700;font-size:12px;color:#050507;margin-top:8px}
+  .normal-badge{background:rgba(255,255,255,0.9)}
+  .rara-badge{background:linear-gradient(90deg,var(--accent-blue),var(--accent-white))}
+  .lendaria-badge{background:linear-gradient(90deg,var(--accent-yellow),#ffb347)}
+  .mitica-badge{background:linear-gradient(90deg,var(--accent-green),var(--accent-blue))}
+
+  /* Hover "vivo" */
+  .sticker-wrap:hover{ transform: translateY(-6px) rotateX(4deg) rotateY(-3deg) scale(1.015); box-shadow: 0 22px 60px rgba(0,0,0,0.55); }
+
+  /* Center arrows */
+  .swap-center{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px}
+  .arrow{ width:60px;height:60px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent); display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid rgba(255,255,255,0.02); transition:transform .22s ease, box-shadow .22s; }
+  .arrow:hover{transform:scale(1.05); box-shadow: 0 10px 24px rgba(0,0,0,0.5)}
+  .arrow svg{width:32px;height:32px;filter:drop-shadow(0 6px 12px rgba(0,0,0,0.5))}
+
+  .arrow.swap-animate{animation: pulseArrow 0.9s ease-in-out 1}
+  @keyframes pulseArrow{ 0%{transform:translateY(0) scale(1)} 50%{transform:translateY(-6px) scale(1.04)} 100%{transform:translateY(0) scale(1)} }
+
+  /* Announcements grid */
+  .announcements{
+    display:grid;
+    grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+    gap:12px;
+    align-items:start;
+  }
+  .announce-card{
+    background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));
+    border-radius:12px;
+    padding:12px;
+    position:relative;
+    overflow:visible;
+    border:1px solid rgba(255,255,255,0.02);
+    transition:transform .22s ease, box-shadow .22s;
+  }
+  .announce-card::before{
+    content:"";
+    position:absolute; inset:-5px; border-radius:14px;
+    background: conic-gradient(from 0deg, rgba(0,43,92,0.35), rgba(0,119,200,0.28), rgba(255,255,255,0.12), rgba(255,212,0,0.18), rgba(0,176,80,0.18));
+    filter: blur(6px) saturate(0.9);
+    opacity:0.28; z-index:-1;
+  }
+  .announce-card:hover{ transform:translateY(-6px); box-shadow:0 22px 60px rgba(0,0,0,0.55); }
+
+  .announce-top{display:flex;gap:10px;align-items:center}
+  .announce-top img{width:64px;height:64px;border-radius:8px;object-fit:cover;background:#07070a; filter:grayscale(40%) contrast(0.9) opacity(0.92)}
+  .announce-top .meta{flex:1}
+  .announce-top .meta h4{margin:0;font-size:15px;color:var(--accent-white)}
+  .announce-top .meta p{margin:0;color:var(--muted);font-size:13px}
+
+  .announce-actions{display:flex;gap:8px;margin-top:10px}
+  .btn-ghost{padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--accent-white);cursor:pointer}
+  .btn-primary{padding:8px 10px;border-radius:10px;border:none;background:linear-gradient(90deg, rgba(0,119,200,0.85), rgba(0,43,92,0.85));color:var(--accent-white);cursor:pointer}
+
+  .avail{font-size:12px;color:var(--muted);margin-top:8px}
+
+  /* Public chat */
+  .public-chat{display:flex;flex-direction:column;gap:8px;background:var(--card-bg);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+  .messages{max-height:220px;overflow:auto;padding:8px;border-radius:8px;background:rgba(0,0,0,0.08)}
+  .msg{padding:8px;border-radius:8px;margin-bottom:6px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));font-size:14px}
+  .msg .meta{font-size:12px;color:var(--muted);margin-bottom:6px}
+
+  /* Recent traders (more discreet) */
+  .recent-traders{display:flex;flex-direction:column;gap:8px;background:var(--card-bg);padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+  .trader{
+    display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.005), transparent);
+    cursor:pointer;transition:transform .14s, background .14s;
+    border:1px solid rgba(255,255,255,0.02);
+  }
+  .trader:hover{transform:translateX(6px); background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.002));}
+  .trader img{
+    width:44px;height:44px;border-radius:8px;object-fit:cover;
+    filter:grayscale(60%) brightness(0.9) contrast(0.9) opacity(0.85);
+    border:1px solid rgba(255,255,255,0.03);
+    background:var(--subtle);
+  }
+  .trader .info{flex:1}
+  .trader .info .name{font-weight:700;color:var(--accent-white)}
+  .trader .info .meta{font-size:12px;color:var(--muted)}
+
+  .trader button{padding:6px 10px;border-radius:8px;border:none;background:linear-gradient(90deg, rgba(0,119,200,0.6), rgba(0,43,92,0.6));color:var(--accent-white);cursor:pointer}
+
+  /* Private chat modal (fixed) */
+  .pm-modal{position:fixed; right:20px; bottom:20px; width:360px; max-width:92%; background:var(--card-bg); border-radius:12px; border:1px solid rgba(255,255,255,0.03); z-index:120; box-shadow:0 30px 80px rgba(0,0,0,0.6); overflow:hidden}
+  .pm-header{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid rgba(255,255,255,0.03)}
+  .pm-body{padding:10px; max-height:260px; overflow:auto}
+  .pm-input{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(255,255,255,0.03)}
+  .pm-input input{flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--accent-white)}
+  .pm-input button{padding:8px 10px;border-radius:8px;border:none;background:linear-gradient(90deg,var(--accent-green),var(--accent-blue));color:#050507;font-weight:700;cursor:pointer}
+
+  footer{max-width:1200px;margin:18px auto;color:var(--muted);font-size:13px;padding:0 20px}
+
+  @media (max-width:900px){
+    .exchange{flex-direction:column}
+    .sticker-wrap{width:90%}
+    .swap-center{flex-direction:row}
+    .announcements{grid-template-columns:1fr}
+  }
+
+  /* clone helper */
+  .clone{position:fixed;z-index:70;pointer-events:none;border-radius:12px;overflow:hidden}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">FP</div>
+    <div>
+      <h1>FigurinhaPro</h1>
+      <div style="font-size:12px;color:var(--muted)">Copa do Mundo • Comunidade e Trocas</div>
+    </div>
+  </div>
+
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#anunciar">Anunciar</a>
+    <a href="#chat">Bate-papo</a>
+    <a href="#perfil">Perfil</a>
+  </nav>
+</header>
+
+<main class="container" id="home">
+  <!-- Exchange area -->
+  <section class="exchange" aria-label="Área de troca">
+    <div class="sticker-wrap rarity-normal" id="myWrap" tabindex="0">
+      <div class="sticker" id="mySticker">
+        <img id="myImg" src="" alt="Minha figurinha" />
+        <div class="meta">
+          <h3 id="myName">Neymar Jr</h3>
+          <p id="myTeam">Seleção Brasileira</p>
+          <div id="myBadge" class="badge normal-badge">Normal</div>
+        </div>
+      </div>
+      <div class="controls">
+        <label style="color:var(--muted);font-size:13px">Raridade</label>
+        <div class="rarity-group" id="myRarityGroup">
+          <input class="rarity-input" type="radio" name="myRarity" id="myR-normal" value="normal" checked>
+          <label class="rarity-label" for="myR-normal">Normal</label>
+          <input class="rarity-input" type="radio" name="myRarity" id="myR-rara" value="rara">
+          <label class="rarity-label" for="myR-rara">Rara</label>
+          <input class="rarity-input" type="radio" name="myRarity" id="myR-lendaria" value="lendaria">
+          <label class="rarity-label" for="myR-lendaria">Lendária</label>
+          <input class="rarity-input" type="radio" name="myRarity" id="myR-mitica" value="mitica">
+          <label class="rarity-label" for="myR-mitica">Mítica</label>
+        </div>
+        <label style="color:var(--muted);font-size:13px">Nome</label>
+        <input id="myNameInput" placeholder="Nome do jogador" value="Neymar Jr" style="padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--accent-white)">
+        <button id="updateMy" class="btn-primary" style="margin-top:8px">Atualizar</button>
+      </div>
+    </div>
+
+    <div class="swap-center" aria-hidden="false">
+      <div class="arrow" id="toOther" title="Propor troca para o outro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-blue)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 17l7-7 7 7"></path>
+        </svg>
+      </div>
+
+      <div class="arrow" id="swapBtn" title="Confirmar troca">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12v6a2 2 0 0 1-2 2H7"></path>
+          <path d="M3 12v-6a2 2 0 0 1 2-2h12"></path>
+        </svg>
+      </div>
+
+      <div class="arrow" id="toMe" title="Propor troca para mim">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-yellow)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 7l-7 7-7-7"></path>
+        </svg>
+      </div>
+    </div>
+
+    <div class="sticker-wrap rarity-rara" id="otherWrap" tabindex="0">
+      <div class="sticker" id="otherSticker">
+        <img id="otherImg" src="" alt="Figurinha do outro" />
+        <div class="meta">
+          <h3 id="otherName">Kylian Mbappé</h3>
+          <p id="otherTeam">Seleção da França</p>
+          <div id="otherBadge" class="badge rara-badge">Rara</div>
+        </div>
+      </div>
+      <div class="controls">
+        <label style="color:var(--muted);font-size:13px">Raridade</label>
+        <div class="rarity-group" id="otherRarityGroup">
+          <input class="rarity-input" type="radio" name="otherRarity" id="oR-normal" value="normal">
+          <label class="rarity-label" for="oR-normal">Normal</label>
+          <input class="rarity-input" type="radio" name="otherRarity" id="oR-rara" value="rara" checked>
+          <label class="rarity-label" for="oR-rara">Rara</label>
+          <input class="rarity-input" type="radio" name="otherRarity" id="oR-lendaria" value="lendaria">
+          <label class="rarity-label" for="oR-lendaria">Lendária</label>
+          <input class="rarity-input" type="radio" name="otherRarity" id="oR-mitica" value="mitica">
+          <label class="rarity-label" for="oR-mitica">Mítica</label>
+        </div>
+        <label style="color:var(--muted);font-size:13px">Nome</label>
+        <input id="otherNameInput" placeholder="Nome do jogador" value="Kylian Mbappé" style="padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--accent-white)">
+        <button id="updateOther" class="btn-primary" style="margin-top:8px">Atualizar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Announcements -->
+  <section id="anunciar" style="background:transparent;padding:0;">
+    <h2 style="margin:0 0 8px 0;color:var(--accent-white)">Anúncios recentes</h2>
+    <div class="announcements" id="announcements"></div>
+  </section>
+
+  <!-- Public chat -->
+  <section id="chat" style="background:transparent;padding:0;">
+    <h2 style="margin:18px 0 8px 0;color:var(--accent-white)">Bate-papo Público</h2>
+    <div class="public-chat">
+      <div class="messages" id="messages"></div>
+      <div style="display:flex;gap:8px">
+        <input id="chatName" placeholder="Seu nome (apenas para exibição)" style="flex:0 0 180px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--accent-white)">
+        <input id="chatInput" placeholder="Escreva uma mensagem para a comunidade" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--accent-white)">
+        <button id="sendMsg" style="padding:8px 12px;border-radius:8px;border:none;background:linear-gradient(90deg,var(--accent-green),var(--accent-blue));color:#050507;font-weight:700">Enviar</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">Chat público: mensagens armazenadas localmente no seu navegador (simulação).</div>
+    </div>
+
+    <h3 style="margin:14px 0 6px 0;color:var(--accent-white)">Pessoas que já trocaram</h3>
+    <div class="recent-traders" id="recentTraders"></div>
+  </section>
+</main>
+
+<footer>© FigurinhaPro — Futurista • Paleta: azul escuro, azul, branco, amarelo, verde</footer>
+
+<!-- Confirm overlay with confetti -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal" role="document">
+    <canvas id="confettiCanvas"></canvas>
+    <h2>Parabéns!</h2>
+    <p>Troca feita com sucesso 🎉</p>
+    <button id="closeOverlay" style="padding:10px 16px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--accent-green),var(--accent-yellow));font-weight:700;cursor:pointer">Fechar</button>
+  </div>
+</div>
+
+<script>
+/* -------------------------
+   Helpers / placeholders
+   ------------------------- */
+function placeholderSVG(text, color1='#071026', color2='#0b2a4a'){
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'>
+    <defs><linearGradient id='g' x1='0' x2='1' y1='0' y2='1'><stop offset='0' stop-color='${color1}' /><stop offset='1' stop-color='${color2}' /></linearGradient></defs>
+    <rect width='100%' height='100%' rx='12' fill='url(#g)'/>
+    <text x='50%' y='50%' fill='#ffffff' font-size='28' font-family='Arial' text-anchor='middle' dominant-baseline='middle'>${escapeHtml(text)}</text>
+  </svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* -------------------------
+   Initial sticker content
+   ------------------------- */
+const myImg = document.getElementById('myImg');
+const otherImg = document.getElementById('otherImg');
+myImg.src = placeholderSVG('Neymar Jr', '#071026', '#0b2a4a');
+otherImg.src = placeholderSVG('Kylian Mbappé', '#2a0b07', '#4a0b2a');
+
+/* Rarity helpers */
+function applyRarity(wrap, rarity, badgeEl){
+  wrap.classList.remove('rarity-normal','rarity-rara','rarity-lendaria','rarity-mitica');
+  if(rarity === 'normal'){ wrap.classList.add('rarity-normal'); badgeEl.className='badge normal-badge'; badgeEl.textContent='Normal' }
+  if(rarity === 'rara'){ wrap.classList.add('rarity-rara'); badgeEl.className='badge rara-badge'; badgeEl.textContent='Rara' }
+  if(rarity === 'lendaria'){ wrap.classList.add('rarity-lendaria'); badgeEl.className='badge lendaria-badge'; badgeEl.textContent='Lendária' }
+  if(rarity === 'mitica'){ wrap.classList.add('rarity-mitica'); badgeEl.className='badge mitica-badge'; badgeEl.textContent='Mítica' }
+}
+applyRarity(document.getElementById('myWrap'),'normal',document.getElementById('myBadge'));
+applyRarity(document.getElementById('otherWrap'),'rara',document.getElementById('otherBadge'));
+
+/* -------------------------
+   Announcements: sample data
+   ------------------------- */
+const sampleAnnouncements = [
+  { id:'a1', name:'Vinicius Jr', team:'Seleção Brasileira', rarity:'lendaria', note:'Disponível para trocar por atacante', img: placeholderSVG('Vinicius Jr', '#06301a', '#0b6a3a') },
+  { id:'a2', name:'Messi', team:'Argentina', rarity:'mitica', note:'Procuro figurinhas raras', img: placeholderSVG('Messi', '#1a0b2a', '#3a0b6a') },
+  { id:'a3', name:'Cristiano Ronaldo', team:'Portugal', rarity:'rara', note:'Troco por goleiro', img: placeholderSVG('CR7', '#2a0b07', '#4a0b2a') },
+  { id:'a4', name:'Mbappé', team:'França', rarity:'normal', note:'Tenho várias normais, aberto a ofertas', img: placeholderSVG('Mbappé', '#071026', '#0b2a4a') }
+];
+
+const announcementsEl = document.getElementById('announcements');
+
+function rarityLabel(r){
+  if(r==='normal') return 'Normal';
+  if(r==='rara') return 'Rara';
+  if(r==='lendaria') return 'Lendária';
+  if(r==='mitica') return 'Mítica';
+  return r;
+}
+
+function renderAnnouncements(){
+  announcementsEl.innerHTML = '';
+  sampleAnnouncements.forEach(a=>{
+    const card = document.createElement('div');
+    card.className = 'announce-card';
+    card.innerHTML = `
+      <div class="announce-top">
+        <img src="${a.img}" alt="${escapeHtml(a.name)}">
+        <div class="meta">
+          <h4>${escapeHtml(a.name)}</h4>
+          <p>${escapeHtml(a.team)} • <strong>${rarityLabel(a.rarity)}</strong></p>
+        </div>
+      </div>
+      <div style="margin-top:8px;color:var(--muted);font-size:13px">${escapeHtml(a.note)}</div>
+      <div class="announce-actions">
+        <button class="btn-primary" data-action="trade" data-id="${a.id}">Quero trocar</button>
+        <button class="btn-ghost" data-action="msg" data-id="${a.id}">Enviar mensagem</button>
+      </div>
+      <div class="avail">Disponível agora • Clique em "Quero trocar" para propor</div>
+    `;
+    card.addEventListener('mousemove', (e)=>{
+      const rect = card.getBoundingClientRect();
+      const dx = (e.clientX - (rect.left + rect.width/2)) / rect.width;
+      const dy = (e.clientY - (rect.top + rect.height/2)) / rect.height;
+      card.style.transform = `translateY(${dy * -6}px) rotateX(${dy * 3}deg) rotateY(${dx * 5}deg)`;
+    });
+    card.addEventListener('mouseleave', ()=> card.style.transform = '');
+    announcementsEl.appendChild(card);
+  });
+}
+renderAnnouncements();
+
+/* Handle announce buttons (trade / msg) */
+announcementsEl.addEventListener('click', (e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const action = btn.dataset.action;
+  const ann = sampleAnnouncements.find(x=>x.id===id);
+  if(!ann) return;
+  if(action === 'trade'){
+    openPrivateChat(ann.name, `Olá ${ann.name}, vi seu anúncio e quero trocar. Tenho interesse em: [sua figurinha].`);
+  } else if(action === 'msg'){
+    openPrivateChat(ann.name, `Olá ${ann.name}, tudo bem? Vi seu anúncio e queria conversar sobre trocas.`);
+  }
+});
+
+/* -------------------------
+   Public chat (localStorage)
+   ------------------------- */
+const messagesEl = document.getElementById('messages');
+const chatInput = document.getElementById('chatInput');
+const chatName = document.getElementById('chatName');
+const sendMsg = document.getElementById('sendMsg');
+
+function loadMessages(){
+  const raw = localStorage.getItem('figurinha_public_chat');
+  const arr = raw ? JSON.parse(raw) : [];
+  messagesEl.innerHTML = '';
+  arr.forEach(m => {
+    const div = document.createElement('div'); div.className = 'msg';
+    const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = `${m.name} • ${new Date(m.t).toLocaleString()}`;
+    const body = document.createElement('div'); body.textContent = m.text;
+    div.appendChild(meta); div.appendChild(body); messagesEl.appendChild(div);
+  });
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+function saveMessage(name, text){
+  const raw = localStorage.getItem('figurinha_public_chat');
+  const arr = raw ? JSON.parse(raw) : [];
+  arr.push({name, text, t: Date.now()});
+  localStorage.setItem('figurinha_public_chat', JSON.stringify(arr.slice(-200)));
+  loadMessages();
+}
+sendMsg.addEventListener('click', ()=> {
+  const text = chatInput.value.trim(); const name = (chatName.value.trim() || 'Anônimo');
+  if(!text) return;
+  saveMessage(name, text);
+  chatInput.value = '';
+});
+chatInput.addEventListener('keydown', (e)=> { if(e.key === 'Enter') sendMsg.click(); });
+loadMessages();
+
+/* -------------------------
+   Recent traders (click to open PM)
+   ------------------------- */
+const recentTradersEl = document.getElementById('recentTraders');
+const sampleTraders = [
+  { id:'t1', name:'Lucas', lastTrade:'Trocou com Maria', avatar: placeholderSVG('L', '#0b2a4a','#071026') },
+  { id:'t2', name:'Maria', lastTrade:'Trocou com João', avatar: placeholderSVG('M', '#2a0b07','#4a0b2a') },
+  { id:'t3', name:'João', lastTrade:'Trocou com Pedro', avatar: placeholderSVG('J', '#071026','#0b2a4a') },
+  { id:'t4', name:'Ana', lastTrade:'Trocou com Lucas', avatar: placeholderSVG('A', '#2a0b07','#4a0b2a') }
+];
+
+function renderTraders(){
+  recentTradersEl.innerHTML = '';
+  sampleTraders.forEach(t=>{
+    const div = document.createElement('div');
+    div.className = 'trader';
+    div.dataset.id = t.id;
+    div.innerHTML = `<img src="${t.avatar}" alt="${escapeHtml(t.name)}"><div class="info"><div class="name">${escapeHtml(t.name)}</div><div class="meta">${escapeHtml(t.lastTrade)}</div></div><div><button class="btn-primary" data-action="call" data-id="${t.id}">Chamar</button></div>`;
+    recentTradersEl.appendChild(div);
+  });
+}
+renderTraders();
+
+recentTradersEl.addEventListener('click', (e)=>{
+  const btn = e.target.closest('button');
+  if(btn && btn.dataset.action === 'call'){
+    const id = btn.dataset.id;
+    const trader = sampleTraders.find(x=>x.id===id);
+    if(trader) openPrivateChat(trader.name, `Oi ${trader.name}, vi que você já trocou figurinhas. Quer combinar uma troca?`);
+  } else {
+    const tr = e.target.closest('.trader');
+    if(tr){
+      const id = tr.dataset.id;
+      const trader = sampleTraders.find(x=>x.id===id);
+      if(trader) openPrivateChat(trader.name, `Oi ${trader.name}, tudo bem?`);
+    }
+  }
+});
+
+/* -------------------------
+   Private chat (client-side) — appended to document.body
+   ------------------------- */
+const openPMs = {}; // track open PM windows by name
+
+function openPrivateChat(name, prefill=''){
+  if(openPMs[name]){
+    const box = openPMs[name];
+    const input = box.querySelector('.pm-input input');
+    input.value = prefill;
+    box.style.display = 'block';
+    box.querySelector('.pm-body').scrollTop = box.querySelector('.pm-body').scrollHeight;
+    return;
+  }
+
+  const box = document.createElement('div');
+  box.className = 'pm-modal';
+  box.innerHTML = `
+    <div class="pm-header">
+      <img src="${placeholderSVG(name, '#071026','#0b2a4a')}" style="width:40px;height:40px;border-radius:8px">
+      <div style="flex:1">
+        <strong>${escapeHtml(name)}</strong>
+        <div style="font-size:12px;color:var(--muted)">Conversa privada</div>
+      </div>
+      <button class="pm-close" style="background:transparent;border:none;color:var(--muted);cursor:pointer">✕</button>
+    </div>
+    <div class="pm-body" data-name="${escapeHtml(name)}"></div>
+    <div class="pm-input"><input placeholder="Mensagem..."><button>Enviar</button></div>
+  `;
+  document.body.appendChild(box);
+  openPMs[name] = box;
+
+  const body = box.querySelector('.pm-body');
+  const histKey = `pm_${name}`;
+  const raw = localStorage.getItem(histKey);
+  const arr = raw ? JSON.parse(raw) : [];
+  arr.forEach(m=>{
+    const d = document.createElement('div'); d.className='msg'; d.style.marginBottom='6px';
+    const meta = document.createElement('div'); meta.className='meta'; meta.textContent = `${m.from} • ${new Date(m.t).toLocaleString()}`;
+    const b = document.createElement('div'); b.textContent = m.text;
+    d.appendChild(meta); d.appendChild(b); body.appendChild(d);
+  });
+  body.scrollTop = body.scrollHeight;
+
+  const input = box.querySelector('.pm-input input');
+  input.value = prefill;
+
+  box.querySelector('.pm-input button').addEventListener('click', ()=>{
+    const text = input.value.trim(); if(!text) return;
+    const from = (localStorage.getItem('figurinha_user') ? JSON.parse(localStorage.getItem('figurinha_user')).name : (document.getElementById('chatName').value.trim() || 'Você'));
+    const msg = { from, text, t: Date.now() };
+    arr.push(msg);
+    localStorage.setItem(histKey, JSON.stringify(arr.slice(-500)));
+    const d = document.createElement('div'); d.className='msg'; d.style.marginBottom='6px';
+    const meta = document.createElement('div'); meta.className='meta'; meta.textContent = `${msg.from} • ${new Date(msg.t).toLocaleString()}`;
+    const b = document.createElement('div'); b.textContent = msg.text;
+    d.appendChild(meta); d.appendChild(b); body.appendChild(d);
+    input.value = '';
+    body.scrollTop = body.scrollHeight;
+  });
+
+  box.querySelector('.pm-close').addEventListener('click', ()=>{
+    box.style.display = 'none';
+  });
+}
+
+/* -------------------------
+   Swap animation (keeps previous behavior)
+   ------------------------- */
+function createCloneFromWrap(wrap){
+  const rect = wrap.getBoundingClientRect();
+  const clone = wrap.cloneNode(true);
+  clone.classList.add('clone');
+  clone.style.width = rect.width + 'px';
+  clone.style.height = rect.height + 'px';
+  clone.style.left = rect.left + 'px';
+  clone.style.top = rect.top + 'px';
+  clone.style.transition = 'transform .7s cubic-bezier(.2,.9,.2,1), left .7s, top .7s, opacity .4s';
+  document.body.appendChild(clone);
+  return {clone, rect};
+}
+async function performSwap(){
+  const myWrap = document.getElementById('myWrap');
+  const otherWrap = document.getElementById('otherWrap');
+  const a = createCloneFromWrap(myWrap);
+  const b = createCloneFromWrap(otherWrap);
+  const cloneA = a.clone, rectA = a.rect;
+  const cloneB = b.clone, rectB = b.rect;
+  requestAnimationFrame(()=>{
+    cloneA.style.transform = `translate(${rectB.left - rectA.left}px, ${rectB.top - rectA.top}px) rotateY(180deg) scale(.98)`;
+    cloneB.style.transform = `translate(${rectA.left - rectB.left}px, ${rectA.top - rectB.top}px) rotateY(180deg) scale(.98)`;
+  });
+  document.getElementById('swapBtn').classList.add('swap-animate');
+  setTimeout(()=>document.getElementById('swapBtn').classList.remove('swap-animate'),900);
+  await new Promise(r => setTimeout(r, 750));
+
+  const myNameEl = document.getElementById('myName');
+  const otherNameEl = document.getElementById('otherName');
+  const myTeamEl = document.getElementById('myTeam');
+  const otherTeamEl = document.getElementById('otherTeam');
+
+  const myData = { name: myNameEl.textContent, team: myTeamEl.textContent, img: myImg.src, rarity: document.querySelector('input[name="myRarity"]:checked').value };
+  const otherData = { name: otherNameEl.textContent, team: otherTeamEl.textContent, img: otherImg.src, rarity: document.querySelector('input[name="otherRarity"]:checked').value };
+
+  myNameEl.textContent = otherData.name;
+  myTeamEl.textContent = otherData.team;
+  myImg.src = otherData.img;
+  setRarityRadios('myRarity', otherData.rarity);
+  applyRarity(document.getElementById('myWrap'), otherData.rarity, document.getElementById('myBadge'));
+
+  otherNameEl.textContent = myData.name;
+  otherTeamEl.textContent = myData.team;
+  otherImg.src = myData.img;
+  setRarityRadios('otherRarity', myData.rarity);
+  applyRarity(document.getElementById('otherWrap'), myData.rarity, document.getElementById('otherBadge'));
+
+  cloneA.style.opacity = '0'; cloneB.style.opacity = '0';
+  setTimeout(()=>{ cloneA.remove(); cloneB.remove(); }, 420);
+
+  document.getElementById('overlay').classList.add('show');
+  document.getElementById('overlay').setAttribute('aria-hidden','false');
+  launchConfetti();
+}
+document.getElementById('swapBtn').addEventListener('click', performSwap);
+
+function setRarityRadios(groupName, value){
+  const input = document.querySelector(`input[name="${groupName}"][value="${value}"]`);
+  if(input) input.checked = true;
+}
+
+/* -------------------------
+   Confetti
+   ------------------------- */
+const confettiCanvas = document.getElementById('confettiCanvas');
+function launchConfetti(){
+  const canvas = confettiCanvas;
+  const ctx = canvas.getContext('2d');
+  const DPR = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * DPR;
+  canvas.height = canvas.clientHeight * DPR;
+  ctx.scale(DPR, DPR);
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const colors = ['#00b050','#0077c8','#ffffff','#ffd400','#002b5c'];
+  const pieces = [];
+  for(let i=0;i<90;i++){
+    pieces.push({ x: Math.random()*W, y: Math.random()*H - H, w: 6 + Math.random()*8, h: 8 + Math.random()*10, color: colors[Math.floor(Math.random()*colors.length)], rot: Math.random()*360, speed: 1 + Math.random()*3, swing: Math.random()*2 - 1 });
+  }
+  let t=0;
+  function frame(){
+    ctx.clearRect(0,0,canvas.width, canvas.height);
+    for(const p of pieces){
+      p.y += p.speed; p.x += Math.sin((p.y/20) + p.swing) * 1.5; p.rot += p.speed*3;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI/180); ctx.fillStyle = p.color; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h); ctx.restore();
+      if(p.y > H + 20){ p.y = -20; p.x = Math.random()*W; }
+    }
+    t++; if(t < 200) requestAnimationFrame(frame);
+  }
+  frame();
+}
+document.getElementById('closeOverlay').addEventListener('click', ()=>{
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('overlay').setAttribute('aria-hidden','true');
+});
+
+/* -------------------------
+   Small interactions: update buttons
+   ------------------------- */
+document.getElementById('updateMy').addEventListener('click', ()=>{
+  const name = document.getElementById('myNameInput').value.trim() || 'Minha Figurinha';
+  document.getElementById('myName').textContent = name;
+  document.getElementById('myTeam').textContent = 'Seleção Brasileira';
+  const rarity = document.querySelector('input[name="myRarity"]:checked').value;
+  applyRarity(document.getElementById('myWrap'), rarity, document.getElementById('myBadge'));
+  myImg.src = placeholderSVG(name, '#071026', '#0b2a4a');
+});
+document.getElementById('updateOther').addEventListener('click', ()=>{
+  const name = document.getElementById('otherNameInput').value.trim() || 'Figurinha do Outro';
+  document.getElementById('otherName').textContent = name;
+  document.getElementById('otherTeam').textContent = 'Seleção';
+  const rarity = document.querySelector('input[name="otherRarity"]:checked').value;
+  applyRarity(document.getElementById('otherWrap'), rarity, document.getElementById('otherBadge'));
+  otherImg.src = placeholderSVG(name, '#2a0b07', '#4a0b2a');
+});
+
+/* ESC closes overlay */
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Escape'){
+    if(document.getElementById('overlay').classList.contains('show')){ document.getElementById('overlay').classList.remove('show'); document.getElementById('overlay').setAttribute('aria-hidden','true'); }
+  }
+});
+
+/* Resize confetti canvas */
+function resizeCanvas(){ confettiCanvas.style.width = '100%'; confettiCanvas.style.height = '140px'; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+</script>
+</body>
+</html>
